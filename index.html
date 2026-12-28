@@ -12,6 +12,21 @@
     .tab-active { background-color: #0f172a; color: #ffffff; }
     .tab-inactive { background-color: #f1f5f9; color: #334155; }
     .tab-inactive:hover { background-color: #e2e8f0; }
+    html, body { overscroll-behavior: none; }
+    body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    input, textarea, #ticketContent { -webkit-user-select: text; user-select: text; }
+    :root { --c: #0f172a; }
+    .bg-slate-900, .tab-active { background-color: var(--c) !important; color: #fff; }
+    .border-slate-900 { border-color: var(--c) !important; }
+    button.bg-slate-900:disabled { opacity: .4; }
+    html.dark body { background: #0b1120; color: #e2e8f0; }
+    .dark .bg-white { background-color: #1e293b !important; }
+    .dark .bg-slate-50, .dark .bg-slate-100:not(body), .dark .tab-inactive, .dark .hover\:bg-slate-50:hover { background-color: #334155 !important; }
+    .dark .text-slate-900, .dark .text-slate-700, .dark .tab-inactive { color: #f1f5f9 !important; }
+    .dark .text-slate-600, .dark .text-slate-500 { color: #a5b4c8 !important; }
+    .dark .border-slate-200, .dark .border-slate-300 { border-color: #475569 !important; }
+    .dark input, .dark textarea { background: #0f172a !important; color: #f1f5f9; }
+    .dark .bg-amber-50 { background: #422006 !important; color: #fde68a; }
   </style>
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -27,7 +42,7 @@
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg">
+        <div id="logoBox" class="w-10 h-10 overflow-hidden rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg">
           PV
         </div>
         <div>
@@ -47,6 +62,7 @@
         <button data-tab="vender" class="nav-tab tab-active px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Vender</button>
         <button data-tab="productos" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Productos</button>
         <button data-tab="corte" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Corte</button>
+        <button data-tab="ajustes" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Ajustes</button>
       </nav>
 
       <!-- Shift Action -->
@@ -189,17 +205,6 @@
 
     <!-- TAB: CORTE -->
     <section id="tab-corte" class="tab-panel hidden space-y-5">
-      <!-- Business Config -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-end gap-3">
-        <div class="flex-1 min-w-[220px]">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del negocio (aparece en tickets y PDF)</label>
-          <input id="businessNameInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-        </div>
-        <button id="btnSaveBusinessName" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
-          Guardar nombre
-        </button>
-      </div>
-
       <!-- Current Shift Summary -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -265,6 +270,31 @@
             <tbody id="cutsHistoryBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+    <section id="tab-ajustes" class="tab-panel hidden space-y-5">
+      <!-- Business Config -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[220px]">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del negocio (aparece en tickets y PDF)</label>
+          <input id="businessNameInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <button id="btnSaveBusinessName" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+          Guardar nombre
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div>
+          <p class="text-sm font-semibold mb-2">Logo del negocio</p>
+          <input id="logoInput" type="file" accept="image/*" class="text-sm mb-2 w-full" />
+          <button id="btnRemoveLogo" class="text-xs font-semibold text-rose-600">Quitar logo</button>
+        </div>
+        <div>
+          <p class="text-sm font-semibold mb-2">Color de la app</p>
+          <div id="colorBox" class="flex flex-wrap gap-3"></div>
+        </div>
+        <label class="flex items-center justify-between text-sm font-semibold">Modo oscuro <input id="darkToggle" type="checkbox" class="w-6 h-6" /></label>
       </div>
     </section>
   </main>
@@ -607,6 +637,7 @@
         doc.setFontSize(12);
         doc.setTextColor(80);
         doc.text('Reporte de Corte de Caja', 14, 25);
+        if (prefs.logo) doc.addImage(prefs.logo, 'JPEG', 172, 10, 24, 24);
 
         doc.setFontSize(9);
         doc.setTextColor(50);
@@ -1099,7 +1130,63 @@
         renderProductTable();
       }
 
+      // AJUSTES
+      const PREFS = 'pos_gen_v1_prefs';
+      let prefs = Object.assign({ color: '#0f172a', dark: false, logo: '' }, safeRead(PREFS, {}));
+      const COLORS = ['#0f172a', '#1d4ed8', '#047857', '#6d28d9', '#be123c', '#c2410c'];
+
+      function applyPrefs() {
+        document.documentElement.style.setProperty('--c', prefs.color);
+        document.documentElement.classList.toggle('dark', prefs.dark);
+        $('darkToggle').checked = prefs.dark;
+        const box = $('logoBox');
+        box.textContent = 'PV';
+        if (prefs.logo) {
+          const img = new Image();
+          img.src = prefs.logo;
+          img.className = 'w-full h-full object-cover';
+          box.replaceChildren(img);
+        }
+        $('colorBox').innerHTML = COLORS.map(c => `<button data-color="${c}" aria-label="Color ${c}" class="w-10 h-10 rounded-full" style="background:${c};outline:${c === prefs.color ? '3px solid #94a3b8' : 'none'}"></button>`).join('');
+      }
+
+      function savePrefs() {
+        safeWrite(PREFS, prefs);
+        applyPrefs();
+      }
+
+      $('colorBox').addEventListener('click', e => {
+        const b = e.target.closest('[data-color]');
+        if (!b) return;
+        prefs.color = b.dataset.color;
+        savePrefs();
+      });
+      $('darkToggle').addEventListener('change', e => { prefs.dark = e.target.checked; savePrefs(); });
+      $('btnRemoveLogo').addEventListener('click', () => { prefs.logo = ''; $('logoInput').value = ''; savePrefs(); });
+      $('logoInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          // Recorte cuadrado y reducido para que quepa en el almacenamiento
+          const side = Math.min(img.width, img.height);
+          const cv = document.createElement('canvas');
+          cv.width = cv.height = 256;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, 256, 256);
+          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+          URL.revokeObjectURL(url);
+          prefs.logo = cv.toDataURL('image/jpeg', 0.85);
+          savePrefs();
+        };
+        img.onerror = () => showToast('No se pudo leer la imagen');
+        img.src = url;
+      });
+
       // INIT
+      applyPrefs();
       renderBusinessName();
       renderShift();
       renderAllCatalog();
