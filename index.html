@@ -1255,6 +1255,10 @@
       }
 
       $('btnBackup').addEventListener('click', downloadBackup);
+      if (/Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare?.({ files: [new File(['x'], 'x.txt', { type: 'text/plain' })] })) {
+        $('btnBackup').classList.add('hidden');
+        $('btnShareBackup').textContent = 'Guardar respaldo';
+      }
       $('btnShareBackup').addEventListener('click', async () => {
         const files = [backupFile()];
         if (!navigator.canShare?.({ files })) return downloadBackup();
