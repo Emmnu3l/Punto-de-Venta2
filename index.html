@@ -345,7 +345,7 @@
   <div id="modalCloseShift" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
       <h3 class="text-lg font-bold mb-1">Terminar turno y hacer corte</h3>
-      <p class="text-xs text-slate-500 mb-4">Verifica el efectivo físico en caja. Al confirmar se descargará el PDF del corte.</p>
+      <p class="text-xs text-slate-500 mb-4">Verifica el efectivo físico en caja. Al confirmar se generará el PDF del corte.</p>
 
       <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5 text-sm mb-4">
         <div class="flex justify-between"><span class="text-slate-600">Fondo inicial:</span><span id="closeOpeningFund" class="font-semibold">$0.00</span></div>
@@ -366,7 +366,7 @@
 
       <div class="flex gap-2">
         <button id="btnCancelCloseShift" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
-        <button id="btnConfirmCloseShift" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm">Cerrar y descargar PDF</button>
+        <button id="btnConfirmCloseShift" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm">Cerrar y guardar PDF</button>
       </div>
     </div>
   </div>
@@ -742,7 +742,12 @@
           doc.text(`Diferencia: ${diffText}`, 14, 66);
         }
 
-        doc.save(fileName);
+        const files = [new File([doc.output('blob')], fileName, { type: 'application/pdf' })];
+        if (/Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare?.({ files })) {
+          navigator.share({ files }).catch(err => { if (err.name !== 'AbortError') doc.save(fileName); });
+        } else {
+          doc.save(fileName);
+        }
       }
 
       // PRODUCTS & CATEGORIES
