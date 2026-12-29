@@ -27,6 +27,13 @@
     .dark .border-slate-200, .dark .border-slate-300 { border-color: #475569 !important; }
     .dark input, .dark textarea { background: #0f172a !important; color: #f1f5f9; }
     .dark .bg-amber-50 { background: #422006 !important; color: #fde68a; }
+    #printArea { display: none; }
+    @media print {
+      @page { margin: 0; }
+      body { background: #fff !important; min-height: 0; display: block; }
+      body > * { display: none !important; }
+      body > #printArea { display: block !important; color: #000; font: 11px monospace; white-space: pre-wrap; padding: 2mm; }
+    }
   </style>
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -96,6 +103,16 @@
             <div id="categoryFilters" class="flex flex-wrap gap-2"></div>
           </div>
 
+          <details id="quickBox" class="bg-white rounded-2xl border border-slate-200 p-4">
+            <summary class="font-semibold text-sm">+ Venta rápida (sin registrar producto)</summary>
+            <form id="quickForm" class="space-y-2 mt-3">
+              <input id="quickName" required placeholder="Concepto" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input id="quickPrice" type="number" required min="0" step="0.01" placeholder="Precio" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input id="quickQty" type="number" required min="1" step="1" value="1" aria-label="Cantidad" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <button class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-sm">Agregar al carrito</button>
+            </form>
+          </details>
+
           <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
         </div>
 
@@ -163,6 +180,10 @@
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría (elige o escribe una nueva)</label>
                 <input id="prodCategory" type="text" list="categorySuggestions" required placeholder="Ej. Bebidas, Ropa, Servicios..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
                 <datalist id="categorySuggestions"></datalist>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Existencia (vacío = sin control)</label>
+                <input id="prodStock" type="number" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div class="flex gap-2 pt-2">
                 <button type="submit" id="btnSaveProduct" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition">
@@ -294,7 +315,14 @@
           <p class="text-sm font-semibold mb-2">Color de la app</p>
           <div id="colorBox" class="flex flex-wrap gap-3"></div>
         </div>
+        <label class="block text-sm font-semibold">Ancho del ticket<select id="ticketWidth" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"><option value="58">58 mm</option><option value="80">80 mm</option></select></label>
         <label class="flex items-center justify-between text-sm font-semibold">Modo oscuro <input id="darkToggle" type="checkbox" class="w-6 h-6" /></label>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <p class="text-sm font-semibold">Respaldo de datos</p>
+        <button id="btnBackup" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-sm">Descargar respaldo</button>
+        <button id="btnShareBackup" class="w-full py-2.5 rounded-xl border border-slate-300 font-semibold text-sm">Enviar a Drive u otra app</button>
+        <label class="block text-sm font-semibold">Restaurar desde un respaldo<input id="restoreInput" type="file" accept=".txt,text/plain" class="block w-full mt-2 text-sm" /></label>
       </div>
     </section>
   </main>
@@ -351,6 +379,7 @@
         <button id="btnCloseTicket" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
       </div>
       <pre id="ticketContent" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono whitespace-pre-wrap mb-4 max-h-72 overflow-y-auto"></pre>
+      <button id="btnPrintTicket" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-sm mb-2">Imprimir</button>
       <div class="grid grid-cols-2 gap-2">
         <button id="btnCopyTicket" class="py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-sm">Copiar</button>
         <a id="btnWhatsAppTicket" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm text-center">WhatsApp</a>
@@ -368,6 +397,8 @@
       </div>
     </div>
   </div>
+
+  <pre id="printArea"></pre>
 
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
@@ -776,6 +807,7 @@
             <div>
               <span class="inline-block text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md mb-1.5">${escapeHtml(p.category || 'General')}</span>
               <h3 class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(p.name)}</h3>
+              ${p.stock == null ? '' : `<p class="text-xs ${p.stock <= 5 ? 'text-rose-600 font-bold' : 'text-slate-500'}">Quedan ${p.stock}</p>`}
             </div>
             <p class="font-extrabold text-base text-slate-900 mt-2">${fmtMoney(p.price)}</p>
           </button>
@@ -788,6 +820,7 @@
         const p = products.find(x => x.id === btn.dataset.id);
         if (!p) return;
         const existing = cart.find(c => c.id === p.id);
+        if (!hayStock(p.id, (existing?.qty || 0) + 1)) return;
         if (existing) existing.qty += 1;
         else cart.push({ id: p.id, name: p.name, price: toNum(p.price), qty: 1 });
         renderCart();
@@ -829,6 +862,7 @@
         const delta = parseInt(btn.dataset.delta, 10);
         const idx = cart.findIndex(c => c.id === id);
         if (idx === -1) return;
+        if (delta > 0 && !hayStock(id, cart[idx].qty + delta)) return;
         cart[idx].qty += delta;
         if (cart[idx].qty <= 0) cart.splice(idx, 1);
         renderCart();
@@ -904,7 +938,14 @@
           change
         };
 
+        if (!cart.every(c => hayStock(c.id, c.qty))) return;
         sales.push(sale);
+        cart.forEach(c => {
+          const p = products.find(x => x.id === c.id);
+          if (p && p.stock != null) p.stock -= c.qty;
+        });
+        safeWrite(KEYS.products, products);
+        renderAllCatalog();
         safeWrite(KEYS.sales, sales);
 
         lastTicketText = buildTicketText(sale);
@@ -953,7 +994,7 @@
         });
       });
 
-      function pedirConfirmacion(texto) {
+      function pedirConfirmacion(texto, boton = 'Sí, eliminar') {
         return new Promise(resolve => {
           const m = $('modalConfirm');
           const cerrar = ok => {
@@ -962,6 +1003,7 @@
             resolve(ok);
           };
           $('confirmText').textContent = texto;
+          $('confirmYes').textContent = boton;
           $('confirmNo').onclick = () => cerrar(false);
           $('confirmYes').onclick = () => cerrar(true);
           m.classList.remove('hidden');
@@ -978,7 +1020,7 @@
         }
         $('productTableBody').innerHTML = products.map(p => `
           <tr>
-            <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(p.name)}</td>
+            <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(p.name)}${p.stock == null ? '' : ` <span class="text-xs ${p.stock <= 5 ? 'text-rose-600' : 'text-slate-500'}">(${p.stock})</span>`}</td>
             <td class="px-3 py-2.5 text-slate-600">${escapeHtml(p.category || 'General')}</td>
             <td class="px-3 py-2.5 text-right font-bold">${fmtMoney(p.price)}</td>
             <td class="px-3 py-2.5 text-right whitespace-nowrap">
@@ -996,13 +1038,15 @@
         const price = Math.max(0, toNum($('prodPrice').value, 0));
         const category = $('prodCategory').value.trim() || 'General';
         if (!name) return;
+        const raw = $('prodStock').value;
+        const stock = raw === '' ? null : Math.max(0, Math.floor(toNum(raw)));
 
         if (id) {
           const idx = products.findIndex(p => p.id === id);
-          if (idx !== -1) products[idx] = { id, name, price, category };
+          if (idx !== -1) products[idx] = { id, name, price, category, stock };
           showToast('Producto actualizado');
         } else {
-          products.push({ id: uid('p'), name, price, category });
+          products.push({ id: uid('p'), name, price, category, stock });
           showToast('Producto agregado');
         }
         safeWrite(KEYS.products, products);
@@ -1015,6 +1059,7 @@
         $('prodName').value = '';
         $('prodPrice').value = '';
         $('prodCategory').value = '';
+        $('prodStock').value = '';
         $('productFormTitle').textContent = 'Agregar producto';
         $('btnCancelEdit').classList.add('hidden');
       }
@@ -1030,6 +1075,7 @@
           $('prodName').value = p.name;
           $('prodPrice').value = p.price;
           $('prodCategory').value = p.category || '';
+          $('prodStock').value = p.stock ?? '';
           $('productFormTitle').textContent = 'Editar producto';
           $('btnCancelEdit').classList.remove('hidden');
           return;
@@ -1183,6 +1229,89 @@
         };
         img.onerror = () => showToast('No se pudo leer la imagen');
         img.src = url;
+      });
+
+      // RESPALDO
+      function backupFile() {
+        const data = {};
+        Object.values({ ...KEYS, prefs: PREFS }).forEach(k => { data[k] = safeRead(k, null); });
+        const d = new Date();
+        const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        return new File([JSON.stringify({ app: 'pos', data })], `Respaldo_POS_${day}.txt`, { type: 'text/plain' });
+      }
+
+      function downloadBackup() {
+        const file = backupFile();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+
+      $('btnBackup').addEventListener('click', downloadBackup);
+      $('btnShareBackup').addEventListener('click', async () => {
+        const files = [backupFile()];
+        if (!navigator.canShare?.({ files })) return downloadBackup();
+        try {
+          await navigator.share({ files });
+        } catch (err) {
+          if (err.name !== 'AbortError') downloadBackup();
+        }
+      });
+
+      $('restoreInput').addEventListener('change', async e => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        let data;
+        try {
+          const json = JSON.parse(await file.text());
+          if (json.app !== 'pos' || !Array.isArray(json.data[KEYS.products])) throw new Error();
+          data = json.data;
+        } catch {
+          return showToast('Ese archivo no es un respaldo válido');
+        }
+        if (!await pedirConfirmacion('Se reemplazarán todos los datos de este dispositivo. ¿Restaurar?', 'Sí, restaurar')) return;
+        const keys = Object.values({ ...KEYS, prefs: PREFS });
+        const before = keys.map(k => [k, localStorage.getItem(k)]);
+        const put = (k, v) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+        try {
+          keys.forEach(k => put(k, data[k] == null ? null : JSON.stringify(data[k])));
+          location.reload();
+        } catch {
+          before.forEach(([k]) => localStorage.removeItem(k));
+          before.forEach(([k, v]) => put(k, v));
+          showToast('No se pudo restaurar');
+        }
+      });
+
+      // INVENTARIO, VENTA RÁPIDA E IMPRESIÓN
+      function hayStock(id, qty) {
+        const p = products.find(x => x.id === id);
+        if (!p || p.stock == null || qty <= p.stock) return true;
+        showToast('Solo quedan ' + p.stock + ' de ' + p.name);
+        return false;
+      }
+
+      $('quickForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = $('quickName').value.trim();
+        const qty = Math.floor(toNum($('quickQty').value));
+        if (!name || qty < 1) return showToast('Revisa el concepto y la cantidad');
+        cart.push({ id: uid('quick'), name, price: Math.max(0, toNum($('quickPrice').value)), qty });
+        e.target.reset();
+        $('quickBox').open = false;
+        renderCart();
+      });
+
+      $('ticketWidth').value = prefs.ticket || '58';
+      $('ticketWidth').addEventListener('change', e => { prefs.ticket = e.target.value; savePrefs(); });
+      $('btnPrintTicket').addEventListener('click', () => {
+        const area = $('printArea');
+        area.textContent = lastTicketText;
+        area.style.width = (prefs.ticket === '80' ? 72 : 48) + 'mm';
+        window.print();
       });
 
       // INIT
